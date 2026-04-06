@@ -1,0 +1,412 @@
+{
+  "name": "traffic_bot v2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        32
+      ],
+      "id": "8bb72038-e308-497e-8156-f88ee32d9ea9",
+      "name": "Telegram Trigger",
+      "webhookId": "5dfd1196-0fd5-416f-badb-6f4c5afeec78",
+      "credentials": {
+        "telegramApi": {
+          "id": "sZI8iJ5dhAFFsM4Q",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:5005/predict",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        704,
+        240
+      ],
+      "id": "19eba2c3-49dd-45c1-82e6-df009b860a0a",
+      "name": "HTTP Request",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        496,
+        208
+      ],
+      "id": "8a2eb46a-ea59-4188-bfc3-c910195e378a",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "/start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "06858e01-a983-4145-a789-130a6eb8dc50"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "dae8bf6c-3727-462d-9112-d188ea8c82b1",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "no image sent"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        32
+      ],
+      "id": "20adf90a-bc15-4e1d-889f-857211a31851",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "👋 Welcome! Send me a photo of a road, and I will tell you the traffic density",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        -352
+      ],
+      "id": "23779317-e404-4706-bf0d-dce2f0210ef6",
+      "name": "Send wellcom message",
+      "webhookId": "30b5f260-980f-427e-a4be-256df7448936",
+      "credentials": {
+        "telegramApi": {
+          "id": "sZI8iJ5dhAFFsM4Q",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "⏳ Analyzing traffic... please wait.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        -16
+      ],
+      "id": "adb28501-1462-4ada-8ea4-465eff36c73e",
+      "name": "Send a  Analyzing message",
+      "webhookId": "30b5f260-980f-427e-a4be-256df7448936",
+      "credentials": {
+        "telegramApi": {
+          "id": "sZI8iJ5dhAFFsM4Q",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteMessage",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "messageId": "={{ $('Send a  Analyzing message').item.json.result.message_id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        32
+      ],
+      "id": "9392a5f7-1905-4660-9636-f502c2cfd7d7",
+      "name": "Delete a  Analyzing message",
+      "webhookId": "1f1cf149-4855-4d93-b7c3-997187aaade8",
+      "credentials": {
+        "telegramApi": {
+          "id": "sZI8iJ5dhAFFsM4Q",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=🚦 Traffic Report:\n* Status: {{ $('HTTP Request').item.json.status }}.\n* Confidence: {{ $('HTTP Request').item.json.confidence }}% .",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1088,
+        32
+      ],
+      "id": "ec7a9c20-3b31-47ea-88a4-cc2e87e59a7a",
+      "name": "Send a Result message",
+      "webhookId": "fab6b75a-ad8c-49ba-940b-77c3aba09559",
+      "credentials": {
+        "telegramApi": {
+          "id": "sZI8iJ5dhAFFsM4Q",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "please send the road photo....",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        368,
+        -192
+      ],
+      "id": "613ef086-475a-4198-9763-9a0d3f2846ed",
+      "name": "Send wellcom message1",
+      "webhookId": "30b5f260-980f-427e-a4be-256df7448936",
+      "credentials": {
+        "telegramApi": {
+          "id": "sZI8iJ5dhAFFsM4Q",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "sorry, please try again later !!!",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        272
+      ],
+      "id": "ab1f51fb-4e13-40dc-98c9-8f3d84f0bf34",
+      "name": "Send error message",
+      "webhookId": "30b5f260-980f-427e-a4be-256df7448936",
+      "credentials": {
+        "telegramApi": {
+          "id": "sZI8iJ5dhAFFsM4Q",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteMessage",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "messageId": "={{ $('Send a  Analyzing message').item.json.result.message_id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        272
+      ],
+      "id": "ccf9bf8c-0c39-4cdf-b32d-b7493330d6a8",
+      "name": "Delete a  Analyzing message1",
+      "webhookId": "1f1cf149-4855-4d93-b7c3-997187aaade8",
+      "credentials": {
+        "telegramApi": {
+          "id": "sZI8iJ5dhAFFsM4Q",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Delete a  Analyzing message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete a  Analyzing message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send wellcom message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send wellcom message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a  Analyzing message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Send a  Analyzing message": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a  Analyzing message": {
+      "main": [
+        [
+          {
+            "node": "Send a Result message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a  Analyzing message1": {
+      "main": [
+        [
+          {
+            "node": "Send error message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "708db7ca-9d65-4957-891a-3947d0566501",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "94d6a208525cd9350c2b043286aebc2b95e890120ae55e0c6d3a2e9d53a4231a"
+  },
+  "id": "zxD37PDTyczNJ0YW",
+  "tags": []
+}
